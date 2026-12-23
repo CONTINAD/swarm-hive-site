@@ -66,7 +66,7 @@ function fill(c, r) {
 const loaded = new Set(), seals = new Map(); let nextOpen = 0;
 function opening(c, r, y, ready, o) {
   const k = key(c, r); let t = seals.get(k); if (t === 0) return o; if (STILL ? !ready : !woke || !ready) { o.cap = 1; return o; }
-  if (t === undefined) { t = !STILL && y > scrollY - R && y < scrollY + VH + R && clock - woke < 9000 ? Math.max(clock + 60, nextOpen) : -1e4; if (t > 0) nextOpen = t + 75; seals.set(k, t); }
+  if (t === undefined) { t = !STILL && y > scrollY - R && y < scrollY + VH + R && clock - woke < 9000 ? Math.max(clock + 60, clock - woke < 1600 ? nextOpen : 0) : -1e4; if (t > 0) nextOpen = t + 75; seals.set(k, t); }
   const v = (clock - t) / 560; if (v >= 1) seals.set(k, 0); else o.cap = 1 - ease(clamp(v)); return o;
 }
 
@@ -144,19 +144,20 @@ function stageBox() {
   const h = Math.min(VH - 72, 900), w = h * 390 / 844, x = W < 1180 ? 40 + w / 2 : W / 2 - Math.min(90, (W - 1180) * .3); return { x, y: VH / 2, w, h, r: 46, lw: 390, lh: 844 };
 }
 const pics = new Map(); const pic = src => pics.get(src) || pics.set(src, new Promise((ok, no) => { const i = new Image(); i.decoding = 'async'; i.onload = () => ok(i); i.onerror = no; i.src = src; })).get(src);
+const phonePic = () => { const slug = open.slug; pic(link.art(`apps/${slug}.webp`)).then(i => { if (open.slug === slug && comb.ok) comb.phone(i); }).catch(() => {}); }; // also when the comb wakes: before that there is nothing to give it to
 export function openApp(slug, keys, from) {
   const a = by.get(slug); if (!a || open.slug === slug) return; const first = !open.slug || !open.to; if (first) { open.back = document.activeElement; history.pushState({ stage: 1 }, ''); }
-  open.frame?.remove(); Object.assign(open, { slug, to: 1, ready: 0, live: 0, t: 0, v: 0, keys, from: from || (first ? null : open.from) }); pop(); comb.phoneOn = 0; pic(link.art(`apps/${slug}.webp`)).then(i => { if (open.slug === slug && comb.ok) comb.phone(i); }).catch(() => {});
+  open.frame?.remove(); Object.assign(open, { slug, to: 1, ready: 0, live: 0, t: 0, v: 0, keys, from: from || (first ? null : open.from) }); pop(); comb.phoneOn = 0; phonePic();
   const f = open.frame = frameFor(link.app(slug), a.title, 'on-stage', 'allow-scripts allow-pointer-lock'); f.tabIndex = 0; f.onload = () => { open.ready = performance.now() + (a.hold || 320); };
   const start = () => { if (open.frame === f) live.append(f); }; if (STILL || flat()) start(); else setTimeout(start, 400); // the comb moves first, then the app starts, so the move never stutters
   $('#stT').textContent = a.title; $('#stP').textContent = a.prompt[0].toUpperCase() + a.prompt.slice(1) + '.'; $('#stFull').href = link.play(slug); unshare();
   stageEl.hidden = false; for (const e of [$('#nav'), $('main'), $('.foot')]) e.inert = true; document.body.classList.add('open'); requestAnimationFrame(() => { stageEl.classList.add('on'); if (keys) $('#stX').focus({ preventScroll: true }); });
-  const q = spot(slug), y = homeY(q.r); if (first && !from && (y - scrollY < 0 || y - scrollY > VH)) scrollTo({ top: Math.max(0, y - VH / 2), behavior: 'auto' }); if (STILL || flat()) open.t = 1; dirty = true;
+  const q = spot(slug), y = homeY(q.r); if (first && !from && (y - scrollY < 0 || y - scrollY > VH)) scrollTo({ top: Math.max(0, y - VH / 2), behavior: 'auto' }); if (STILL || flat()) open.t = 1; if (!woke && comb.ok) { moveStill(true); const b = stageBox(); f.style.setProperty('--r', b.r * b.lw / b.w + 'px'); f.style.backgroundImage = `url("${link.art(`apps/${slug}.webp`)}")`; } dirty = true;
 }
 export function closeApp(fromPop) {
   if (!open.slug || !open.to) return; open.to = 0; open.live = 0; if (!fromPop && history.state?.stage) history.back(); sink();
   stageEl.classList.remove('on'); document.body.classList.remove('open'); for (const e of [$('#nav'), $('main'), $('.foot')]) e.inert = false; const b = open.back; if (b && b.focus && open.keys) b.focus({ preventScroll: true });
-  if (STILL || flat()) { open.t = 0; done(); } setTimeout(() => { if (!open.to) stageEl.hidden = true; }, 220); current = typing ? match : open.slug || current; nextAt = performance.now() + 5000; dirty = true;
+  if (STILL || flat()) { open.t = 0; done(); if (!woke) moveStill(false); } setTimeout(() => { if (!open.to) stageEl.hidden = true; }, 220); current = typing ? match : open.slug || current; nextAt = performance.now() + 5000; dirty = true;
 }
 function done() { open.frame?.remove(); open.frame = null; open.slug = null; open.t = 0; comb.phoneOn = 0; dirty = true; }
 addEventListener('popstate', () => closeApp(true)); addEventListener('keydown', e => { if (e.key === 'Escape' && open.slug) closeApp(); });
@@ -181,7 +182,10 @@ function seat(el, f, lw, lh) { el.style.width = lw + 'px'; el.style.height = lh 
 function frame(now) {
   requestAnimationFrame(frame); if (document.hidden) { prev = now; return; } const dt = Math.min(.04, (now - prev) / 1000); prev = now; clock = now; type(now); walk(now); line?.tick(now, dt);
   if (!comb.ok) { plainFrame(); return; } if (waiting.length && comb.gl) { const [slug, im] = waiting.shift(); comb.picture(by.get(slug).i, im); loaded.add(slug); dirty = true; } // one a frame
-  if (!woke) { const ready = comb.poll(); if (!comb.ok) return; if (!ready || open.slug) { plainFrame(); return; } since ||= now; if (STILL && loaded.size < APPS.length && now - since < 3000) return; if (since < now && comb.drawn()) wake(now); dirty = true; }
+  if (!woke) { // an app opened this early sits where the live comb will hold it, so the comb can take over behind it
+    const ready = comb.poll(); if (!comb.ok) return; if (!ready && !open.slug) { plainFrame(); return; } if (!ready) honey.flat();
+    if (ready) { since ||= now; const hold = STILL && loaded.size < APPS.length && now - since < 3000; if (hold && !open.slug) return; if (!hold && since < now && comb.drawn()) wake(now); } dirty = true;
+  }
   if (dirty || open.slug && open.live < 1) calmAt = now + 700; if (STILL && now > calmAt) return; dirty = false; if (woke && now - woke > 1600) comb.pace(now); // reduced motion draws only while something settles
   const top = lastTop = Math.round(clamp(scrollY - OVER, 0, Math.max(0, pageH - cH))); comb.canvas.style.transform = `translate3d(0,${top}px,0)`;
   px += (tx - px) * Math.min(1, dt * 4); py += (ty - py) * Math.min(1, dt * 4); comb.R = R; comb.G = { x: gx, y: gy - top }; comb.eye = { x: W / 2 + (STILL ? 0 : px), y: scrollY + VH / 2 - top + (STILL ? 0 : py) };
@@ -196,7 +200,7 @@ function frame(now) {
   if (open.slug) {
     const k = open.to ? 90 : 130, d = 2 * Math.sqrt(k); open.v += ((open.to - open.t) * k - open.v * d) * dt; open.t += open.v * dt; if (!open.to && open.t < .004) done();
     if (open.slug) { const q = spot(open.slug), fb = open.from && box(open.from), h = fb ? { x: fb.x + fb.w / 2, y: fb.y + fb.h / 2 - top } : comb.home(q.c, q.r), b = stageBox(), t = clamp(open.t), e = ease(t), cy = scrollY + b.y - top; Object.assign(st, { x: lerp(h.x, b.x, e), y: lerp(h.y, cy, e), w: lerp(fb ? fb.w * .8 : pitch * .8, b.w, e), h: lerp(fb ? fb.h * .8 : R * 1.7, b.h, e), t: Math.max(.002, t), r: b.r, push: 620 }); comb.phoneOn = clamp(t * 2.2);
-      const r = open.to && open.ready && now > open.ready && t > .9; open.live = clamp(open.live + (r ? .12 : -.2)); st.live = open.live; if (r && !open.had) { open.had = 1; if (!open.keys) open.frame.focus({ preventScroll: true }); } if (!open.ready) open.had = 0; if (open.frame) { seat(open.frame, comb.stageFloor(), b.lw, b.lh); open.frame.style.visibility = open.live > 0 ? 'visible' : 'hidden'; } }
+      const r = open.to && open.ready && now > open.ready && t > .9; open.live = clamp(open.live + (r ? .12 : -.2)); st.live = open.live; if (r && !open.had) { open.had = 1; if (!open.keys) open.frame.focus({ preventScroll: true }); } if (!open.ready) open.had = 0; if (open.frame) { seat(open.frame, comb.stageFloor(), b.lw, b.lh); open.frame.style.visibility = open.live > 0 || !woke ? 'visible' : 'hidden'; } }
   } else if (hole.y + hole.h > top - 40 && hole.y < top + cH + 40) { Object.assign(st, { x: hole.x + hole.w / 2, y: hole.y + hole.h / 2 - top, w: hole.w, h: hole.h, t: 1, r: W < 600 ? 30 : 42, push: 1, live: 1 }); comb.phoneOn = 0; line && seat(line.el, comb.stageFloor(), 390, 390 * hole.h / hole.w); }
   else { st.t = 0; st.live = 0; }
   comb.dim = 1 - .16 * clamp(open.t);
@@ -211,7 +215,10 @@ function frame(now) {
 }
 // the live comb has been on screen under the picture for a frame, sealed and the same: let the picture go and start opening
 let since = 0; const waiting = [];
-function wake(now) { woke = now; movedAt = now + 1500; const b = document.body.classList; b.replace('cold', 'waking'); setTimeout(() => { b.remove('waking'); $('.still')?.remove(); }, 300); }
+function wake(now) { woke = now; movedAt = now + 1500; const b = document.body.classList; b.replace('cold', 'waking'); if (open.slug) phonePic(); setTimeout(() => { b.remove('waking'); still?.remove(); }, 300); }
+// main fades out when an app opens, so for as long as the picture stands in for the comb it moves out from under it, to the same spot (or into view, further down)
+const still = $('.still'), stillHome = still?.parentNode; let lifted = false;
+function moveStill(on) { if (!still || lifted === on || on && woke) return; lifted = on; if (!on) { still.style.cssText = ''; stillHome.append(still); return; } const b = box(still); still.style.cssText = `margin-top:0;z-index:2;top:${Math.max(b.y, scrollY + VH - b.h)}px`; world.append(still); }
 // ---------- no WebGL, or not yet: the same page with flat cells ----------
 function plainFrame() {
   if (!dirty) return; dirty = false; lastTop = 0; honey.flat();

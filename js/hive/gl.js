@@ -74,7 +74,7 @@ void main(){
     if(gap<ap*.4) capc=mix(capc,wax(normalize(vec3(gr*smoothstep(ap*.20,0.,gap)*1.1,1.)),gcoord,.95,1.,.4)*1.08,smoothstep(ap*.24,ap*.03,gap));
     rim=mix(rim,capc,cap); if(gap>1e2&&cap>.99&&uPour[0].w+uPour[1].w<.1){ col=capc; o=vec4(tone(col*dimc*uDim),1.); if(kind<.5) return; } }
   // ---- inside the cell
-  float lvl=honey>.004&&kind<.5?mix(D*.92,D*.10,honey):D; if(kind==1.) lvl=D; float De=lvl; vec2 k=ray/ (kind>.5?1.:sc); // k: how far sideways per unit of depth, in this cell's own size
+  float lvl=kind<.5?mix(D,D*.10,honey):D; if(kind==1.) lvl=D; float De=lvl; vec2 k=ray/ (kind>.5?1.:sc); // k: how far sideways per unit of depth, in this cell's own size
   k=ray; vec2 fl=l+k*De; float fd=SD(fl); float lo=0.,hi=De; if(fd>0.){ for(int i=0;i<9;i++){ float mi=(lo+hi)*.5; if(SD(l+k*mi)>0.) hi=mi; else lo=mi; } }
   float wz=(lo+hi)*.5; vec2 wp=l+k*wz; vec2 wg=vec2(SD(wp+e.xy)-SD(wp-e.xy),SD(wp+e.yx)-SD(wp-e.yx)); wg/=max(length(wg),1e-3);
   vec2 sh=L.xy/L.z; float ws=smoothstep(cR*.05,-cR*.05,SD(wp+sh*wz)); vec3 wn=vec3(-wg,.0); float wd=max(dot(normalize(vec3(-wg,.12)),L),0.);
@@ -96,7 +96,8 @@ void main(){
     vec2 wv=vec2(ns(gcoord*.018+uT*.16)-ns(gcoord*.018+vec2(1.3,0.)+uT*.16),ns(gcoord*.018+uT*.16)-ns(gcoord*.018+vec2(0.,1.3)+uT*.16));
     vec3 fn=normalize(vec3(-fg*men*men*1.35+wv*.42,1.)); float th2=(kind<.5?honey:1.); fc=honeyCol(1.25-th2*.55-fs*.5+men*.25,fs)*(1.+.25*wv.x); vec3 bed=honeyCol(.4,fs)*.35; fc+=bed*fbm(fl*.03)*.6; fc+=sky(reflect(normalize(vec3(ray,-1.)),fn))*.62*smoothstep(0.,3.,inside)*(1.-.35*gD);
     fc*=mix(vec3(1.),mix(vec3(1.06,.80,.42),vec3(1.14,.80,.36),gD),amber); fc*=mix(1.,mix(.52,1.14,smoothstep(0.,cR*.62,inside)),gD); if(kind==1.){ float x=(l.x+bx.x)/(2.*bx.x), f=honey; float ed=x-f-.006*sin(l.y*.16+uT*1.3)-.004*sin(l.y*.41-uT); float emp=smoothstep(-.001,.004,ed); vec3 dry=walb*vec3(.34,.24,.14)*(.5+.6*fs)*mix(1.,.25,gN); fc=mix(fc+vec3(1.,.8,.4)*smoothstep(-.02,-.002,ed)*(1.-emp)*.5,dry,f>=.999?0.:emp); }
-  } else { fc=walb*vec3(.42,.30,.17)*(.32+.95*fs)*mix(1.,.10,gN); fc*=mix(.62,1.,smoothstep(0.,cR*.3,inside)); }
+  }
+  if(app<0&&!phone&&kind<.5&&honey<.34){ vec3 dry=walb*vec3(.42,.30,.17)*(.32+.95*fs)*mix(1.,.10,gN)*mix(.62,1.,smoothstep(0.,cR*.3,inside)); fc=honey>.004?mix(dry,fc,smoothstep(.004,.34,honey)):dry; } // the last thin layer lets the floor through, so a cell fades dark instead of switching
   vec3 inn=mix(fc,wc,smoothstep(-.8,.8,fd/px*sc)); if(fd>0.) hole=1.; 
   float rimA=smoothstep(-.8,.8,d*sc/px); vec3 shade=vec3(1.); float lip=smoothstep(W*1.5,0.,-d); inn*=1.-.35*lip*(1.-ws*.6); if(gap<1e2) inn*=1.-.55*smoothstep(-ap*.30,0.,gap);
   col=mix(inn,rim,max(rimA,cap)); hole=max(hole,max(rimA,cap));
