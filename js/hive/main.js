@@ -91,6 +91,7 @@ let keep = 0; // a message about your sentence or a running build stays up while
 let current = null, hover = null, nextAt = 0, paused = STILL, typing = false, match = null, words = '', letters = null;
 function showSentence(slug, first) {
   const a = by.get(slug), text = a.prompt[0].toUpperCase() + a.prompt.slice(1) + '.'; if (words === text) return; words = text; letters = null;
+  if (first && window.__early?.said) return; // the box already says it
   if (first && !STILL) { letters = { text, n: 0, at: performance.now() }; ghost.innerHTML = `<b></b><i></i><b class="rest">${esc(text)}</b>`; return; }
   ghost.innerHTML = text.split(' ').map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(' '); $('#ask').classList.toggle('long', text.length > 74);
 }
@@ -125,8 +126,8 @@ export function paint() {
 }
 export function setNote(t, err, ms = 7000) { note.classList.toggle('err', !!err); note.textContent = t; keep = t ? performance.now() + ms : 0; }
 say.addEventListener('input', () => { note.classList.remove('err'); keep = 0; say.value = say.value.replace(/\n/g, ' '); const t = text(), was = match; typing = !!t; match = t ? closest(t)?.app.slug || null : null; if (typing) { current = match; if (match && match !== was) tick(); } else { match = null; const back = spots.find(q => seen(q.slug)); pick(current || back?.slug || APPS[0].slug, 2500); } paint(); dirty = true; });
-say.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('#ask').requestSubmit($('#play')); } });
-$('#ask').addEventListener('submit', e => { e.preventDefault(); openApp(target() || 'bee-line', false); });
+say.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); play(); } });
+const play = () => openApp(target() || 'bee-line', false); $('#play').onclick = play; $('#ask').addEventListener('submit', e => e.preventDefault()); // never a real submit: it would throw away whatever is still loading
 $('.ask-in').addEventListener('click', () => say.focus());
 export function change(t) { say.value = t; typing = !!t; match = t ? closest(t)?.app.slug || null : null; current = t ? match : current || APPS[0].slug; if (!t) showSentence(current); note.classList.remove('err'); keep = 0; scrollTo({ top: 0, behavior: STILL ? 'auto' : 'smooth' }); say.focus({ preventScroll: true }); say.setSelectionRange(t.length, t.length); paint(); }
 $('#yours').onclick = () => { scrollTo({ top: 0, behavior: STILL ? 'auto' : 'smooth' }); say.focus({ preventScroll: true }); };
@@ -147,7 +148,7 @@ const pics = new Map(); const pic = src => pics.get(src) || pics.set(src, new Pr
 const phonePic = () => { const slug = open.slug; pic(link.art(`apps/${slug}.webp`)).then(i => { if (open.slug === slug && comb.ok) comb.phone(i); }).catch(() => {}); }; // also when the comb wakes: before that there is nothing to give it to
 export function openApp(slug, keys, from) {
   const a = by.get(slug); if (!a || open.slug === slug) return; const first = !open.slug || !open.to; if (first) { open.back = document.activeElement; history.pushState({ stage: 1 }, ''); }
-  open.frame?.remove(); Object.assign(open, { slug, to: 1, ready: 0, live: 0, t: 0, v: 0, keys, from: from || (first ? null : open.from) }); pop(); comb.phoneOn = 0; phonePic();
+  open.frame?.remove(); Object.assign(open, { slug, to: 1, ready: 0, live: 0, t: 0, v: 0, at: first ? performance.now() : open.at, keys, from: from || (first ? null : open.from) }); pop(); comb.phoneOn = 0; phonePic();
   const f = open.frame = frameFor(link.app(slug), a.title, 'on-stage', 'allow-scripts allow-pointer-lock'); f.tabIndex = 0; f.onload = () => { open.ready = performance.now() + (a.hold || 320); };
   const start = () => { if (open.frame === f) live.append(f); }; if (STILL || flat()) start(); else setTimeout(start, 400); // the comb moves first, then the app starts, so the move never stutters
   $('#stT').textContent = a.title; $('#stP').textContent = a.prompt[0].toUpperCase() + a.prompt.slice(1) + '.'; $('#stFull').href = link.play(slug); unshare();
@@ -161,10 +162,11 @@ export function closeApp(fromPop) {
 }
 function done() { open.frame?.remove(); open.frame = null; open.slug = null; open.t = 0; comb.phoneOn = 0; dirty = true; }
 addEventListener('popstate', () => closeApp(true)); addEventListener('keydown', e => { if (e.key === 'Escape' && open.slug) closeApp(); });
-$('#stX').onclick = () => closeApp(); $('#stChange').hidden = !COIN.buildsOn; $('#stNext').className = `btn big ${COIN.buildsOn ? 'line' : 'ink'}`; stageEl.classList.toggle('closed', !COIN.buildsOn);
+const again = e => e.detail && performance.now() - open.at < 500; // the second half of a double press on Play: Close, or the comb beside the app, is now where Play was
+$('#stX').onclick = e => { if (!again(e)) closeApp(); }; $('#stChange').hidden = !COIN.buildsOn; $('#stNext').className = `btn big ${COIN.buildsOn ? 'line' : 'ink'}`; stageEl.classList.toggle('closed', !COIN.buildsOn);
 $('#stChange').onclick = () => { const p = by.get(open.slug).prompt; closeApp(); change(p[0].toUpperCase() + p.slice(1)); };
 $('#stNext').onclick = () => { const i = APPS.findIndex(a => a.slug === open.slug); openApp(APPS[(i + 1) % APPS.length].slug); };
-world.addEventListener('click', e => { if (open.slug && e.target === world) closeApp(); });
+world.addEventListener('click', e => { if (open.slug && e.target === world && !again(e)) closeApp(); });
 const SHEET = !!navigator.share && matchMedia('(pointer: coarse)').matches; let shareT = 0; function unshare() { clearTimeout(shareT); $('#stShare').classList.remove('ok'); $('#stShareT').textContent = SHEET ? 'Share' : 'Copy link'; }
 $('#stShare').onclick = async () => { const u = link.play(open.slug), a = by.get(open.slug); if (SHEET) { try { await navigator.share({ title: a.title, url: u }); } catch { /* closed */ } return; } const ok = await copy(u); tick(); $('#stShare').classList.toggle('ok', ok); $('#stShareT').textContent = ok ? 'Copied' : 'Copy failed'; clearTimeout(shareT); shareT = setTimeout(unshare, 1800); };
 document.addEventListener('pointerdown', e => { const g = e.target.closest('[data-glass]'); if (g) comb.tap(g, e.clientX); });
@@ -244,3 +246,9 @@ for (const a of APPS) small(link.art(`apps/${a.slug}.webp`)).then(im => waiting.
 const ask = new URLSearchParams(location.search).get('change'); if (ask) { const a = by.get(ask), t = a ? a.prompt[0].toUpperCase() + a.prompt.slice(1) : ask.slice(0, 500); history.replaceState(null, '', location.pathname); change(t); } else pick(APPS[0].slug, 5200, true);
 walkB.hidden = STILL; paint(); requestAnimationFrame(frame); document.body.classList.add('ready');
 window.__swarm = { comb, open, lives, layout, get awake() { return woke && clock - woke; }, get sealed() { return [...seals.values()].filter(Boolean).length; } }; // for the tests
+// what was typed and pressed before this script got here (early.js)
+{ const early = window.__early?.finish(), w = early?.want;
+  if (say.value && !ask) say.dispatchEvent(new Event('input')); paint(); for (const b of early?.clicks || []) if (!b.hidden) b.click();
+  if (w?.play) play(); else if (w?.slug) openApp(w.slug, w.keys);
+  else if (w?.at) { const q = [...at].map(([k, t]) => { const [c, r] = k.split(','); return { t, d: Math.hypot(homeX(+c, +r) - w.at.x, homeY(+r) - w.at.y) }; }).sort((a, b) => a.d - b.d)[0]; if (q && q.d < R) q.t === '+' ? $('#yours').click() : openApp(q.t); }
+  else if (early?.jump) $(early.jump)?.scrollIntoView(); } // the page below has just been filled in, so go there again

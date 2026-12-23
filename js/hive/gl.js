@@ -160,7 +160,7 @@ export class Comb {
     this.band = { a: 0, b: 0, soft: 160, on: night }; this.pale = { a: 0, b: 0, soft: 160, on: 0 }; this.dusk = { a: 0, b: 0, soft: 160, on: 0 }; this.pours = []; this.depth = depth; this.dim = 1;
     this.W = this.H = 1; this.R = 120; this.G = { x: 0, y: 0 }; this.eye = { x: 0, y: 0 }; this.F = 1200; this.lamp = { x: 0, y: 0 }; this.calm = [];
     this.bumps = []; this.slots = []; this.stage = { x: 0, y: 0, w: 0, h: 0, t: 0, r: 40, push: 520, live: 0 }; this.pulse = { x: 0, y: 0, at: -9e9, s: 0 };
-    this.scale = 1; this.slow = 0; this.last = 0; this.t0 = performance.now(); this.waves = new WeakMap(); this.seen = new WeakMap(); this.phoneOn = 0; this.maxDpr = 2; this.root = canvas.parentElement; this.layers = layers; this.ok = true;
+    this.scale = 1; this.slow = 0; this.last = 0; this.t0 = performance.now(); this.waves = new WeakMap(); this.seen = new WeakMap(); this.phoneOn = 0; this.maxDpr = 2; this.root = canvas.parentElement; this.layers = layers; this.data = new Uint8Array(64 * 32 * 4); this.ok = true; // the cells' table, there before WebGL is: an app can open first
     if (!later) this.start();
   }
   // asking for WebGL can take a tenth of a second or two on a cold start, so a page may paint first and call this after
@@ -173,7 +173,6 @@ export class Comb {
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
     const par = (t, min, mag) => { gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, mag); gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
     gl.activeTexture(gl.TEXTURE0); this.cells = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.cells); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 64, 32); par(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST);
-    this.data = new Uint8Array(64 * 32 * 4);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture()); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, TEX[0], TEX[1], layers); par(gl.TEXTURE_2D_ARRAY, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
     gl.activeTexture(gl.TEXTURE2); this.ph = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.ph); gl.texStorage2D(gl.TEXTURE_2D, 11, gl.RGBA8, 780, 1688); par(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) { gl.activeTexture(gl.TEXTURE1); gl.texParameteri(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
