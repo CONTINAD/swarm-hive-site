@@ -22,11 +22,24 @@
 <link rel="apple-touch-icon" href="./art/icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Funnel+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Funnel+Sans:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="./css/hive.css?v=1">
+<!-- the first paint: a finished picture of the comb, one per number of columns (tools/shoot-still.js) -->
+<link rel="stylesheet" href="./css/still-2.css?v=1" media="(max-width:599px)">
+<link rel="stylesheet" href="./css/still-3.css?v=1" media="(min-width:600px) and (max-width:1079px)">
+<link rel="stylesheet" href="./css/still-5.css?v=1" media="(min-width:1080px) and (max-width:1674px) and (min-height:761px)">
+<link rel="stylesheet" href="./css/still-7.css?v=1" media="(min-width:1080px) and (max-width:1674px) and (max-height:760px)">
+<link rel="stylesheet" href="./css/still-6.css?v=1" media="(min-width:1675px)">
+<script async src="./js/hive/fonts.js"></script>
+<link rel="modulepreload" href="./js/hive/main.js?v=1">
 <link rel="modulepreload" href="./js/hive/gl.js">
+<link rel="modulepreload" href="./js/hive/apps.js">
+<link rel="modulepreload" href="./js/hive/line.js">
+<link rel="modulepreload" href="./js/hive/board.js">
+<link rel="modulepreload" href="./js/hive/honey.js">
+<link rel="modulepreload" href="./js/hive/sound.js">
 </head>
-<body>
+<body class="cold">
 <a class="skip" href="#say">Skip to the sentence box</a>
 
 <div class="world" id="world">
@@ -47,7 +60,7 @@
       <a href="#contract" id="navCa">Launching on pump.fun</a>
     </nav>
     <button class="btn quiet mute" id="mute" type="button" aria-pressed="true">Sound on</button>
-    <button class="btn ink" id="signIn" type="button">Sign in</button>
+    <button class="btn ink" id="signIn" type="button" hidden>Sign in</button>
   </header>
 
   <main>
@@ -57,7 +70,7 @@
     <form class="ask" id="ask" novalidate data-glass="box" data-fade="1">
       <label class="sr" for="say">Describe a game, a tool or a toy in one sentence</label>
       <div class="ask-in">
-        <p class="ghost" id="ghost" aria-hidden="true"></p>
+        <p class="ghost" id="ghost" aria-hidden="true"><b class="rest">A game where you cut food exactly in half with one swipe.</b></p>
         <textarea id="say" rows="1" maxlength="500" autocomplete="off" spellcheck="true"></textarea>
       </div>
       <div class="ask-act">
@@ -65,7 +78,8 @@
         <button class="btn line big hold" id="queue" type="button" hidden><i aria-hidden="true"></i><span id="queueT">Queue it</span></button>
       </div>
     </form>
-    <p class="note"><span id="note" role="status" aria-live="polite"></span> <button class="lnk" id="walk" type="button" aria-pressed="false">Pause</button></p>
+    <p class="note"><span id="note" role="status" aria-live="polite">Eleven sample apps, made before launch. New builds open at launch.</span> <button class="lnk" id="walk" type="button" aria-pressed="false">Pause</button></p>
+    <div class="still-at"><div class="still" aria-hidden="true"></div></div>
     <div class="cells" id="cells">
       <a class="cell" href="./play/half-right/" data-slug="half-right"><img src="./art/apps/half-right.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Half Right</span><span class="sr">, a sample game. A game where you cut food exactly in half with one swipe.</span></a>
       <a class="cell" href="./play/spare-planet/" data-slug="spare-planet"><img src="./art/apps/spare-planet.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Spare Planet</span><span class="sr">, a sample toy. A tiny planet I can hold, raise land, make it rain, see the towns light up at night.</span></a>
@@ -83,7 +97,7 @@
   </section>
 
   <section class="making" id="line" aria-labelledby="lineH">
-    <h2 id="lineH">Watch Bee Line get made.</h2>
+    <h2 id="lineH">Watch Bee&nbsp;Line get made.</h2>
     <div class="agents" id="agents" role="tablist" aria-label="The five agents" aria-orientation="vertical"></div>
     <div class="hole" id="hole"></div>
     <div class="tell" id="tell" role="tabpanel" data-glass="dark" style="--tint:70 38 14">
@@ -134,6 +148,7 @@
       <li class="hexa" data-hex data-honey="0"><b>Five agents</b><span>The wallet pays for their time.</span></li>
       <li class="hexa out" data-hex data-cap="1"><b>An app</b><span>Live at its own link.</span></li>
     </ol>
+    <p class="fees-e" id="feesEnd" role="status"></p>
     <div class="books" id="books" data-glass="dark" style="--tint:92 40 18" hidden>
       <dl class="tot">
         <div><dt>In the wallet</dt><dd id="rBal"></dd></div>
@@ -176,7 +191,7 @@
 <!-- an opened app: the comb makes room for a phone, this holds the words beside it -->
 <div class="stage" id="stage" role="dialog" aria-modal="true" aria-labelledby="stT" hidden>
   <div class="st-panel" id="stPanel" data-glass="panel" data-fade="1">
-    <button class="btn quiet st-x" id="stX" type="button">Close</button>
+    <div class="st-x"><button class="btn quiet" id="stMute" type="button" aria-pressed="true">Sound on</button><button class="btn quiet" id="stX" type="button">Close</button></div>
     <h2 id="stT"></h2>
     <p id="stP"></p>
     <div class="st-act">

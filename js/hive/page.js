@@ -12,7 +12,7 @@ function layout() {
 }
 const on = (x, y, m) => busy.some(b => x > b.x - m && x < b.x + b.w + m && y > b.y - m && y < b.y + b.h + m);
 function draw(now) {
-  requestAnimationFrame(draw); if (document.hidden || !comb.ok) return; if ((strip || STILL) && drawn > 4) return; drawn++; const dt = comb.pace(now); px += (tx - px) * Math.min(1, dt * 4); py += (ty - py) * Math.min(1, dt * 4);
+  requestAnimationFrame(draw); if (document.hidden || !comb.ok || !comb.poll()) return; if ((strip || STILL) && drawn > 4) return; drawn++; const dt = comb.pace(now); px += (tx - px) * Math.min(1, dt * 4); py += (ty - py) * Math.min(1, dt * 4);
   comb.eye = { x: W / 2 + px, y: strip ? H / 2 : scrollY + innerHeight / 2 + py }; const c0 = Math.floor(-comb.G.x / (S3 * R)) - 1, c1 = c0 + Math.min(31, Math.ceil(W / (S3 * R)) + 3), r1 = Math.min(29, Math.ceil(H / (1.5 * R)) + 1);
   for (let r = -2; r <= r1; r++) for (let c = c0; c <= c1; c++) { const p = comb.home(c, r), v = hash(c, r); comb.cell(c, r, on(p.x, p.y, R * .7) ? { cap: 1 } : v < .34 ? { cap: 1 } : v < .85 ? { honey: .3 + v * .7 } : {}); }
   if (hb) { Object.assign(comb.stage, { x: hb.x + hb.w / 2, y: hb.y + hb.h / 2, w: hb.w, h: hb.h, t: 1, r: 40, push: 1, live: 1 }); if (frame && !document.fullscreenElement) { const f = comb.stageFloor(), lw = 390, lh = 390 * hb.h / hb.w, k = f.w * f.k / lw; Object.assign(frame.style, { width: lw + 'px', height: lh + 'px', transform: `translate3d(${f.x - lw * k / 2}px,${f.y - lh * k / 2}px,0) scale(${k})` }); } }

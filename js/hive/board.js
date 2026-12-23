@@ -47,12 +47,12 @@ export function startBoard({ $, $$, esc, toast, copy, COIN, STATIC, say, text, s
   // ---------- before launch: six example sentences you can really pour votes into. Nothing here is sent or kept ----------
   const TOY = ['spare-planet', 'lamp-duty', 'fruit-salad', 'marble-choir', 'short-stack', 'sleeper-car'], poured = new Map(); let leader = TOY[0];
   const cap1 = t => t[0].toUpperCase() + t.slice(1) + '.', order = () => [...TOY].sort((a, b) => (poured.get(b) || 0) - (poured.get(a) || 0) || TOY.indexOf(a) - TOY.indexOf(b));
-  const toy = () => TOY.map(s => `<li class="row toy" data-slug="${s}"><button class="hexa" type="button" data-hex data-app="${s}" aria-label="Play ${by.get(s).title}"></button><div class="what"><p class="q">${esc(cap1(by.get(s).prompt))}</p><div class="trough" data-pool="0" data-rate="2.6"></div><p class="meta"></p></div><button class="btn line pour" type="button">Vote</button></li>`).join('') + write();
+  const toy = () => order().map(s => `<li class="row toy" data-slug="${s}"><button class="hexa" type="button" data-hex data-app="${s}" aria-label="Play ${by.get(s).title}"></button><div class="what"><p class="q">${esc(cap1(by.get(s).prompt))}</p><div class="trough" data-pool="0" data-rate="2.6"></div><p class="meta"></p></div><button class="btn line pour" type="button">Vote</button></li>`).join('') + write();
   let examples = false; // true while the big cell and the line hold our own samples, so the words above always say so
   function lead() { examples = true; leader = order()[0]; honey.first({ slug: leader, text: by.get(leader).title }); }
   function paintToy(li) { const v = poured.get(li.dataset.slug) || 0, need = minVotes - v, b = $('.pour', li); $('.trough', li).classList.toggle('on', v > 0); $('.meta', li).textContent = !v ? '' : need > 0 ? `${v} ${many(v, 'vote', 'votes')}, needs ${need} more` : 'Enough votes to be built'; b.textContent = need > 0 ? 'Vote' : 'Full'; b.disabled = need <= 0; b.setAttribute('aria-label', `Vote for: ${by.get(li.dataset.slug).prompt}`); $('#qAgain').hidden = !poured.size; }
   function shuffle() { // rows slide to their new place, and their cells and honey go with them
-    const was = new Map($$('.row', list).map(li => [li, li.getBoundingClientRect().top])), o = order(), mine = $('.mine', list); o.forEach(s => list.insertBefore($(`[data-slug="${s}"]`, list), mine)); if (STILL) { lead(); return poke(); }
+    if (list.dataset.mode !== 'empty') return; const was = new Map($$('.row', list).map(li => [li, li.getBoundingClientRect().top])), o = order(), mine = $('.mine', list); o.forEach(s => list.insertBefore($(`[data-slug="${s}"]`, list), mine)); if (STILL) { lead(); return poke(); }
     let end = 0; for (const [li, y] of was) { const d = y - li.getBoundingClientRect().top; if (Math.abs(d) < 1) continue; end = 560; li.style.zIndex = d > 0 ? 1 : ''; li.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.22,1,.36,1)' }); } const t0 = performance.now(), keep = () => { poke(); if (performance.now() - t0 < end + 200) requestAnimationFrame(keep); }; keep(); lead();
   }
   function castToy(li) {
@@ -61,7 +61,7 @@ export function startBoard({ $, $$, esc, toast, copy, COIN, STATIC, say, text, s
   }
   $('#qAgain').onclick = () => { poured.clear(); $$('.toy', list).forEach(li => { $('.trough', li).dataset.pool = 0; paintToy(li); }); shuffle(); relayout(); tick(); };
   const empty = () => COIN.ca ? write() : toy();
-  const showEmpty = () => { if (setMode('empty', empty()) && !COIN.ca) { $$('.toy', list).forEach(paintToy); lead(); } else if (COIN.ca) { examples = false; honey.first({ text: 'Nobody yet.', votes: 'Open' }); } paintClock(); };
+  const showEmpty = () => { if (setMode('empty', empty()) && !COIN.ca) { $$('.toy', list).forEach(li => { paintToy(li); $('.trough', li).dataset.pool = (poured.get(li.dataset.slug) || 0) / minVotes; }); lead(); relayout(); } else if (COIN.ca) { examples = false; honey.first({ text: 'Nobody yet.', votes: 'Open' }); } paintClock(); };
   async function loadQueue() {
     if (STATIC) { if (tab === 'queue') return showEmpty(); $('#qAgain').hidden = true; setMode('none', '<li class="row bare"><p class="q">Nothing shipped yet. The first app lands here after round 1.</p></li>'); return; }
     if (busy) return; busy = true; try {

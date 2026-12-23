@@ -13,7 +13,10 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}button
 .title h1{font-size:clamp(72px,min(23vw,24vh),230px);font-weight:700;line-height:.80;letter-spacing:-.055em}.title p{font-size:18px;line-height:1.38;margin:20px 0 20px;max-width:18em;text-wrap:pretty}
 .title button{pointer-events:auto;height:62px;padding:0 34px;border-radius:31px;background:#ffd21f;color:#0e2f96;font-size:20px}
 [hidden]{display:none!important}.demo .bar,.demo .title,.demo #snd{display:none}
-</style></head><body><canvas id="c" aria-label="Draw lines. Falling marbles play a note on each line they hit."></canvas>
+</style><script id="level">(()=>{const L=0.447,C=window.AudioContext||window.webkitAudioContext,B='#snd,#sndBtn,#mute,#muteBtn',outs=[];let on=true,quiet=false;
+if(C)window.AudioContext=window.webkitAudioContext=class extends C{get destination(){if(!this.lv){const g=this.lv=this.createGain(),c=this.createDynamicsCompressor();g.gain.value=on?L:0;c.threshold.value=-5;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.12;g.connect(c);c.connect(super.destination);outs.push(g)}return this.lv}};
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest(B))quiet=!quiet},true);addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&document.querySelector('#mute,#muteBtn'))quiet=!quiet},true);
+addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.swarm!=='sound')return;const v=!!e.data.on,b=document.querySelector(B);if(b){if(quiet===v)b.click()}else{on=v;for(const g of outs)g.gain.value=v?L:0}})})()</script></head><body><canvas id="c" aria-label="Draw lines. Falling marbles play a note on each line they hit."></canvas>
 <div class="title" id="title"><h1>Marble<br>Choir</h1><p>Draw a line. A marble lands on it and sings. Short lines sing high, long lines sing low.</p><button id="play">Drop the marbles</button></div>
 <div class="bar" id="bar" hidden><button id="undo">Undo</button><button id="clear">Clear</button><button id="speed" aria-label="Marble speed">Slow</button><button id="tune">New tune</button></div><button id="snd" aria-label="Sound" aria-pressed="true" hidden></button>
 <script>

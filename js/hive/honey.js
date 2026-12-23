@@ -24,7 +24,7 @@ export function startHoney({ $, $$, by, STILL, comb, world, box, poke, openApp, 
     }
     if (pours.length || moving) poke();
   }
-  function pour(el, ms = 900, { hex = false, fx = .5, w = 5 } = {}) { if (STILL || !comb.ok) return 0; if (pours.length > 1) pours.shift(); pours.push({ el, at: performance.now(), ms, hex, fx, w }); poke(); return 170; }
+  function pour(el, ms = 900, { hex = false, fx = .5, w = 5 } = {}) { if (STILL || !comb.ready) return 0; if (pours.length > 1) pours.shift(); pours.push({ el, at: performance.now(), ms, hex, fx, w }); poke(); return 170; }
 
   // which cells get a running app: the big one, the end of the road, then the queue one after another
   let over = null;
@@ -37,19 +37,19 @@ export function startHoney({ $, $$, by, STILL, comb, world, box, poke, openApp, 
   // ---------- first in line ----------
   const lead = $('#leadHex');
   lead.onclick = e => { if (lead.dataset.app) openApp(lead.dataset.app, e.detail === 0, lead); };
-  function first({ slug = '', text, votes = '', honey = 0 }) { lead.dataset.app = slug; lead.dataset.honey = honey; $('#leadN').textContent = votes; $('#leadT').textContent = text; lead.disabled = !slug; lead.setAttribute('aria-label', slug ? `Play ${by.get(slug).title}` : 'First in line'); if (STILL) states.delete(lead); if (out.classList.contains('open') && slug) { out.dataset.app = slug; told(); } poke(); }
+  function first({ slug = '', text, votes = '', honey = 0 }) { lead.dataset.app = slug; lead.dataset.honey = honey; $('#leadN').textContent = votes; $('#leadT').textContent = text; lead.disabled = !slug; lead.setAttribute('aria-label', slug ? `Play ${by.get(slug).title}` : 'First in line'); if (STILL) states.delete(lead); if (out.classList.contains('open') && slug) { out.dataset.app = slug; if (!running) told(); } poke(); }
 
   // ---------- the road a fee takes ----------
   const road = $$('#path li'), out = road.at(-1), go = $('#trade'), links = []; let running = false, ran = false;
   road.slice(0, -1).forEach(li => { const i = document.createElement('i'); i.className = 'nick'; i.dataset.pool = '0'; i.setAttribute('aria-hidden', 'true'); li.append(i); links.push(i); });
   function link() { links.forEach((el, i) => { const a = road[i].getBoundingClientRect(), b = road[i + 1].getBoundingClientRect(), dx = (b.left - a.left) / 2, dy = (b.top - a.top) / 2, flat = Math.abs(dy) < 4, w = a.width * (flat ? .24 : .15), h = a.width * (flat ? .12 : .15); el.style.cssText = `width:${w}px;height:${h}px;left:${a.width / 2 + dx - w / 2}px;top:${a.height / 2 + dy - h / 2}px`; }); }
-  const wait = ms => new Promise(ok => setTimeout(ok, STILL ? 0 : ms)), told = () => { const a = by.get(out.dataset.app); if (a) $('#feesSub').textContent = `It ended in ${a.title}, first in the line above. Tap it to play.`; };
+  const wait = ms => new Promise(ok => setTimeout(ok, STILL ? 0 : ms)), told = () => { const a = by.get(out.dataset.app); if (a) end.textContent = `It ended in ${a.title}, first in the line above. Tap it to play.`; }, end = $('#feesEnd');
   async function send() {
-    if (running) return; running = true; go.disabled = true;
-    if (ran) { out.classList.remove('open'); out.dataset.cap = 1; for (const li of road) { li.dataset.honey = 0; li.classList.remove('wet'); } for (const l of links) l.dataset.pool = 0; poke(); await wait(700); }
+    if (running) return; running = true; go.disabled = true; end.textContent = '';
+    if (ran) { out.classList.remove('open'); out.dataset.cap = 1; for (const li of road) li.dataset.honey = 0; for (const l of links) l.dataset.pool = 0; poke(); await wait(430); for (const li of road) li.classList.remove('wet'); await wait(270); }
     ran = true; await wait(pour(road[0], 850, { hex: true, w: 7 })); drop();
-    for (let i = 0; i < 4; i++) { road[i].dataset.honey = .97; poke(); await wait(330); road[i].classList.add('wet'); await wait(330); links[i].dataset.pool = 1; poke(); await wait(230); if (i < 3) tick(); }
-    out.dataset.app = leader(); out.dataset.cap = 0; out.classList.add('open'); told(); drop(); poke(); go.textContent = 'Send another'; go.disabled = false; running = false;
+    for (let i = 0; i < 4; i++) { road[i].dataset.honey = .97; road[i].classList.add('wet'); poke(); await wait(660); links[i].dataset.pool = 1; poke(); await wait(230); if (i < 3) tick(); }
+    out.dataset.app = leader(); out.dataset.cap = 0; out.classList.add('open'); drop(); poke(); await wait(650); told(); go.textContent = 'Send another'; go.disabled = false; running = false;
   }
   go.onclick = send; out.addEventListener('click', e => { if (out.classList.contains('open')) openApp(out.dataset.app, false, out); });
   if ('IntersectionObserver' in window) { const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && !ran && closed()) { io.disconnect(); send(); } }, { threshold: .7 }); io.observe(road[1]); }

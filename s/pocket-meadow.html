@@ -83,7 +83,10 @@ body:has(#intro:not(.out)) #tray{opacity:0}
 @media (max-width:370px){.mark{font-size:16px;padding-right:13px}.chip{font-size:9.5px}}
 @media (min-width:900px){#intro{padding-left:calc(env(safe-area-inset-left) + 56px);padding-bottom:56px}}
 </style>
-</head>
+<script id="level">(()=>{const L=1.778,C=window.AudioContext||window.webkitAudioContext,B='#snd,#sndBtn,#mute,#muteBtn',outs=[];let on=true,quiet=false;
+if(C)window.AudioContext=window.webkitAudioContext=class extends C{get destination(){if(!this.lv){const g=this.lv=this.createGain(),c=this.createDynamicsCompressor();g.gain.value=on?L:0;c.threshold.value=-5;c.knee.value=0;c.ratio.value=20;c.attack.value=.002;c.release.value=.12;g.connect(c);c.connect(super.destination);outs.push(g)}return this.lv}};
+addEventListener('click',e=>{if(e.target.closest&&e.target.closest(B))quiet=!quiet},true);addEventListener('keydown',e=>{if((e.key==='m'||e.key==='M')&&document.querySelector('#mute,#muteBtn'))quiet=!quiet},true);
+addEventListener('message',e=>{if(e.source!==parent||!e.data||e.data.swarm!=='sound')return;const v=!!e.data.on,b=document.querySelector(B);if(b){if(quiet===v)b.click()}else{on=v;for(const g of outs)g.gain.value=v?L:0}})})()</script></head>
 <body>
 <canvas id="c" aria-label="A meadow. Tap the soil to plant, tap plants to tend them, tap the sky for rain."></canvas>
 <div id="grain"></div>

@@ -65,11 +65,14 @@ void main(){
   // ---- the rim
   float u=clamp(d/W,0.,1.), th=(1.-u)*1.38; vec2 mb=vec2(fbm(gcoord*.09+2.),fbm(gcoord*.09+17.))-.47; vec3 n=normalize(vec3(-gr*sin(th)+mb*.30,cos(th)+.02));
   vec3 rim=wax(n,gcoord,(1.-u)*.9+.2,mix(.80,1.,u),0.); if(app>=0||phone){ float lod=6.; vec3 sp=phone?mix(textureLod(uApps,vec3(clamp(l/hs*.5+.5,.12,.88),float(max(app,0))),lod).rgb,textureLod(uPhone,clamp(l/hs*.5+.5,.1,.9),lod).rgb,uPhoneOn):textureLod(uApps,vec3(clamp(l/hs*.5+.5,.12,.88),float(app)),lod).rgb; rim+=sp*sp*(1.-u)*mix(.14,.34,gN); }
+  // a cell that is opening melts from the middle out, with a thick soft edge
+  float gap=1e3; if(cap>.004&&cap<.99){ gap=cap*ap*1.3-ap*.15+(ns(gcoord*2.1/ap+jit*9.)-.5)*ap*.34*min(1.,cap*4.)+d; cap=smoothstep(-1.4,1.4,gap*sc/px); }
   // ---- sealed wax: a thin skin, a little sunk and domed, hardly any relief where words go
   if(cap>.004){ float calm=0.; for(int i=0;i<${MAX_CALM};i++){ if(uCalm[i].z<1.) continue; vec2 cd=abs(p-uCalm[i].xy)-uCalm[i].zw; calm=max(calm,1.-smoothstep(-20.,130.,length(max(cd,0.))+min(max(cd.x,cd.y),0.))); } float into=-d; float edge=smoothstep(W*2.6,0.,into);
     vec2 un=vec2(fbm(gcoord*.026+5.)-fbm(gcoord*.026+vec2(5.6,5.)),fbm(gcoord*.026+5.)-fbm(gcoord*.026+vec2(5.,5.6)))*mix(.62,.34,calm); vec3 cn=normalize(vec3(gr*edge*mix(.62,.20,calm)+un+mb*.05+l/cR*.16,1.));
     vec3 cw=wax(cn,gcoord+40.*jit,.45+.25*jit,mix(1.-.26*edge,1.-.06*edge,calm),1.)*mix(.95+.10*jit,1.02,calm); vec3 rn=wax(normalize(vec3(n.xy*mix(.62,.16,calm),1.)),gcoord,.5,1.,mix(.35,1.,calm)); vec3 capc=mix(cw,rn,smoothstep(-1.5,1.5,d*sc/px)); 
-    rim=mix(rim,capc,cap); if(cap>.99&&uPour[0].w+uPour[1].w<.1){ col=capc; o=vec4(tone(col*dimc*uDim),1.); if(kind<.5) return; } }
+    if(gap<ap*.4) capc=mix(capc,wax(normalize(vec3(gr*smoothstep(ap*.20,0.,gap)*1.1,1.)),gcoord,.95,1.,.4)*1.08,smoothstep(ap*.24,ap*.03,gap));
+    rim=mix(rim,capc,cap); if(gap>1e2&&cap>.99&&uPour[0].w+uPour[1].w<.1){ col=capc; o=vec4(tone(col*dimc*uDim),1.); if(kind<.5) return; } }
   // ---- inside the cell
   float lvl=honey>.004&&kind<.5?mix(D*.92,D*.10,honey):D; if(kind==1.) lvl=D; float De=lvl; vec2 k=ray/ (kind>.5?1.:sc); // k: how far sideways per unit of depth, in this cell's own size
   k=ray; vec2 fl=l+k*De; float fd=SD(fl); float lo=0.,hi=De; if(fd>0.){ for(int i=0;i<9;i++){ float mi=(lo+hi)*.5; if(SD(l+k*mi)>0.) hi=mi; else lo=mi; } }
@@ -95,7 +98,7 @@ void main(){
     fc*=mix(vec3(1.),mix(vec3(1.06,.80,.42),vec3(1.14,.80,.36),gD),amber); fc*=mix(1.,mix(.52,1.14,smoothstep(0.,cR*.62,inside)),gD); if(kind==1.){ float x=(l.x+bx.x)/(2.*bx.x), f=honey; float ed=x-f-.006*sin(l.y*.16+uT*1.3)-.004*sin(l.y*.41-uT); float emp=smoothstep(-.001,.004,ed); vec3 dry=walb*vec3(.34,.24,.14)*(.5+.6*fs)*mix(1.,.25,gN); fc=mix(fc+vec3(1.,.8,.4)*smoothstep(-.02,-.002,ed)*(1.-emp)*.5,dry,f>=.999?0.:emp); }
   } else { fc=walb*vec3(.42,.30,.17)*(.32+.95*fs)*mix(1.,.10,gN); fc*=mix(.62,1.,smoothstep(0.,cR*.3,inside)); }
   vec3 inn=mix(fc,wc,smoothstep(-.8,.8,fd/px*sc)); if(fd>0.) hole=1.; 
-  float rimA=smoothstep(-.8,.8,d*sc/px); vec3 shade=vec3(1.); float lip=smoothstep(W*1.5,0.,-d); inn*=1.-.35*lip*(1.-ws*.6);
+  float rimA=smoothstep(-.8,.8,d*sc/px); vec3 shade=vec3(1.); float lip=smoothstep(W*1.5,0.,-d); inn*=1.-.35*lip*(1.-ws*.6); if(gap<1e2) inn*=1.-.55*smoothstep(-ap*.30,0.,gap);
   col=mix(inn,rim,max(rimA,cap)); hole=max(hole,max(rimA,cap));
   col*=mix(dimc,1.,up*.0); vec3 oc=tone(col*uDim); pm*=(1.-smoothstep(-.8,.8,fd/px*sc))*(1.-max(rimA,cap)); oc=mix(oc,pd*(1.-.22*lip)*mix(vec3(.30,.18,.08),vec3(1.),light)*uDim,pm);
   // honey falling: a thin round thread, brighter down its middle, that swells where it lands
@@ -132,17 +135,17 @@ void main(){
   o=vec4(c*al,al);
 }`;
 
-function program(gl, fs) {
-  const pr = gl.createProgram();
-  for (const [t, s] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]]) {
-    const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x);
-    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x) || 'shader');
-    gl.attachShader(pr, x);
-  }
-  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr) || 'link');
+// Compiling the scene takes a couple of seconds on a cold visit, and asking the browser how it went makes the page wait for it.
+// So: start both programs, let the driver work on its own threads, and only ask once it says it is done.
+function begin(gl, fs) {
+  const pr = gl.createProgram(), sh = [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]].map(([t, s]) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); return x; });
+  gl.linkProgram(pr); return { pr, sh };
+}
+function finish(gl, { pr, sh }) {
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(sh.map(x => gl.getShaderInfoLog(x)).join(' ').trim() || gl.getProgramInfoLog(pr) || 'link');
   const u = {}, n = gl.getProgramParameter(pr, gl.ACTIVE_UNIFORMS);
   for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(pr, i).name.replace(/\[0\]$/, ''); u[a] = gl.getUniformLocation(pr, a); }
-  return { pr, u };
+  for (const x of sh) gl.deleteShader(x); return { pr, u };
 }
 export const STILL = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const PLAIN = matchMedia('(prefers-reduced-transparency: reduce)').matches;
@@ -151,15 +154,21 @@ export const S3 = Math.sqrt(3);
 export const TEX = [512, 592];
 
 export class Comb {
-  constructor(canvas, { night = 0, depth = .62, layers = 16 } = {}) {
-    this.canvas = canvas; this.ok = false; this.band = { a: 0, b: 0, soft: 160, on: night }; this.pale = { a: 0, b: 0, soft: 160, on: 0 }; this.dusk = { a: 0, b: 0, soft: 160, on: 0 }; this.pours = []; this.depth = depth; this.dim = 1;
+  constructor(canvas, { night = 0, depth = .62, layers = 16, later = false } = {}) {
+    this.canvas = canvas; this.ok = false; this.ready = false; // ok: WebGL is here. ready: it has compiled and can draw
+    this.band = { a: 0, b: 0, soft: 160, on: night }; this.pale = { a: 0, b: 0, soft: 160, on: 0 }; this.dusk = { a: 0, b: 0, soft: 160, on: 0 }; this.pours = []; this.depth = depth; this.dim = 1;
     this.W = this.H = 1; this.R = 120; this.G = { x: 0, y: 0 }; this.eye = { x: 0, y: 0 }; this.F = 1200; this.lamp = { x: 0, y: 0 }; this.calm = [];
     this.bumps = []; this.slots = []; this.stage = { x: 0, y: 0, w: 0, h: 0, t: 0, r: 40, push: 520, live: 0 }; this.pulse = { x: 0, y: 0, at: -9e9, s: 0 };
-    this.scale = 1; this.slow = 0; this.last = 0; this.t0 = performance.now(); this.waves = new WeakMap(); this.seen = new WeakMap(); this.phoneOn = 0; this.maxDpr = 2; this.root = canvas.parentElement;
+    this.scale = 1; this.slow = 0; this.last = 0; this.t0 = performance.now(); this.waves = new WeakMap(); this.seen = new WeakMap(); this.phoneOn = 0; this.maxDpr = 2; this.root = canvas.parentElement; this.layers = layers; this.ok = true;
+    if (!later) this.start();
+  }
+  // asking for WebGL can take a tenth of a second or two on a cold start, so a page may paint first and call this after
+  start() {
+    const { canvas, layers } = this; this.ok = false;
     const gl = canvas.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
     if (!gl) return;
     this.gl = gl;
-    try { this.scene = program(gl, SCENE); this.glass = program(gl, GLASS); } catch (e) { console.warn('comb off:', e.message); return; }
+    this.par = gl.getExtension('KHR_parallel_shader_compile'); this.asked = 0; this.scene = begin(gl, SCENE); this.glass = begin(gl, GLASS);
     this.vao = gl.createVertexArray(); gl.bindVertexArray(this.vao);
     const par = (t, min, mag) => { gl.texParameteri(t, gl.TEXTURE_MIN_FILTER, min); gl.texParameteri(t, gl.TEXTURE_MAG_FILTER, mag); gl.texParameteri(t, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(t, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); };
     gl.activeTexture(gl.TEXTURE0); this.cells = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.cells); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, 64, 32); par(gl.TEXTURE_2D, gl.NEAREST, gl.NEAREST);
@@ -167,11 +176,19 @@ export class Comb {
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, gl.createTexture()); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 10, gl.RGBA8, TEX[0], TEX[1], layers); par(gl.TEXTURE_2D_ARRAY, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
     gl.activeTexture(gl.TEXTURE2); this.ph = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.ph); gl.texStorage2D(gl.TEXTURE_2D, 11, gl.RGBA8, 780, 1688); par(gl.TEXTURE_2D, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) { gl.activeTexture(gl.TEXTURE1); gl.texParameteri(gl.TEXTURE_2D_ARRAY, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); }
-    this.fb = gl.createFramebuffer(); this.ok = true;
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = false; canvas.style.opacity = 0; this.onLost && this.onLost(); });
+    this.fb = gl.createFramebuffer(); this.ok = true; if (this.W > 1) this.size(this.W, this.H);
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.ok = this.ready = false; canvas.style.opacity = 0; this.onLost && this.onLost(); });
   }
+  // call it every frame until it says true. It never waits for the compiler where the browser can say how far it is
+  poll() {
+    if (this.ready || !this.ok || !this.gl) return this.ready; const gl = this.gl; if (this.par ? ![this.scene, this.glass].every(p => gl.getProgramParameter(p.pr, this.par.COMPLETION_STATUS_KHR)) : ++this.asked < 4) return false;
+    try { this.scene = finish(gl, this.scene); this.glass = finish(gl, this.glass); this.ready = true; } catch (e) { if (!gl.isContextLost()) console.warn('comb off:', e.message); this.ok = false; this.canvas.style.opacity = 0; this.onLost && this.onLost(); }
+    return this.ready;
+  }
+  // true once the graphics card has finished everything asked of it so far
+  drawn() { const g = this.gl; this.fence ??= (() => { const f = g.fenceSync(g.SYNC_GPU_COMMANDS_COMPLETE, 0); g.flush(); return f; })(); if (g.getSyncParameter(this.fence, g.SYNC_STATUS) !== g.SIGNALED) return false; g.deleteSync(this.fence); this.fence = null; return true; }
   picture(layer, src) { // a cell's picture
-    const gl = this.gl, c = document.createElement('canvas'); c.width = TEX[0]; c.height = TEX[1]; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, TEX[0], TEX[1]);
+    const gl = this.gl; let c = src; if (src.width !== TEX[0] || src.height !== TEX[1]) { c = document.createElement('canvas'); c.width = TEX[0]; c.height = TEX[1]; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, TEX[0], TEX[1]); }
     gl.activeTexture(gl.TEXTURE1); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, layer, TEX[0], TEX[1], 1, gl.RGBA, gl.UNSIGNED_BYTE, c); this.mips = true;
   }
   phone(src) { const gl = this.gl, c = this.pc ||= Object.assign(document.createElement('canvas'), { width: 780, height: 1688 }), x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; const k = Math.max(780 / src.width, 1688 / src.height); x.drawImage(src, (780 - src.width * k) / 2, 0, src.width * k, src.height * k); gl.activeTexture(gl.TEXTURE2); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 780, 1688, gl.RGBA, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); }
@@ -202,7 +219,7 @@ export class Comb {
   at(x, y) { const [qx, qy] = this.warp(x, y), sx = S3 * this.R, sy = 3 * this.R, gx = qx - this.G.x, gy = qy - this.G.y, ia = [Math.round(gx / sx), Math.round(gy / sy)], ib = [Math.round(gx / sx - .5), Math.round(gy / sy - .5)], da = Math.hypot(gx - ia[0] * sx, gy - ia[1] * sy), db = Math.hypot(gx - (ib[0] + .5) * sx, gy - (ib[1] + .5) * sy); return da < db ? [ia[0], 2 * ia[1]] : [ib[0], 2 * ib[1] + 1]; }
   size(w, h) {
     const k = Math.min(devicePixelRatio || 1, this.maxDpr) * this.scale, cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k)); this.W = w; this.H = h; this.k = k;
-    if (this.canvas.width === cw && this.canvas.height === ch) return; this.canvas.width = cw; this.canvas.height = ch; const g = this.gl; if (!this.ok) return;
+    if (this.canvas.width === cw && this.canvas.height === ch && this.tex) return; this.canvas.width = cw; this.canvas.height = ch; const g = this.gl; if (!this.ok || !g) return;
     g.deleteTexture(this.tex); g.activeTexture(g.TEXTURE3); this.tex = g.createTexture(); g.bindTexture(g.TEXTURE_2D, this.tex); g.texStorage2D(g.TEXTURE_2D, Math.floor(Math.log2(Math.max(cw, ch))) + 1, g.RGBA8, cw, ch);
     for (const [a, b] of [[g.TEXTURE_MIN_FILTER, g.LINEAR_MIPMAP_LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, a, b);
     g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, this.tex, 0);
@@ -211,7 +228,7 @@ export class Comb {
   // slow machines get fewer pixels, never fewer frames
   pace(now) { const dt = now - this.last; this.last = now; if (dt > 24 && dt < 200) { if (++this.slow > 40 && this.scale > .55) { this.scale *= .85; this.slow = 0; const { W, H } = this; this.size(W, H); } } else this.slow = Math.max(0, this.slow - 1); return Math.min(.033, dt / 1000 || .016); }
   draw(now = performance.now()) {
-    if (!this.ok) return; const g = this.gl, k = this.k, T = STILL ? 1 : (now - this.t0) / 1000 % 900; let { u, pr } = this.scene;
+    if (!this.ready) return; const g = this.gl, k = this.k, T = STILL ? 1 : (now - this.t0) / 1000 % 900; let { u, pr } = this.scene;
     g.bindVertexArray(this.vao); g.disable(g.BLEND); g.activeTexture(g.TEXTURE0); g.bindTexture(g.TEXTURE_2D, this.cells); g.texSubImage2D(g.TEXTURE_2D, 0, 0, 0, 64, 32, g.RGBA, g.UNSIGNED_BYTE, this.data);
     if (this.mips) { g.activeTexture(g.TEXTURE1); g.generateMipmap(g.TEXTURE_2D_ARRAY); this.mips = false; }
     g.bindFramebuffer(g.FRAMEBUFFER, this.fb); g.viewport(0, 0, this.canvas.width, this.canvas.height); g.useProgram(pr);
