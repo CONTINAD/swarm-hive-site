@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>$SWARM: One sentence in. A phone app out.</title>
+<meta name="description" content="Write one sentence. Holders vote, five agents build the winner as a phone app, and you play it here. Eleven sample apps to play now.">
+<meta name="theme-color" content="#E3A233">
+<link rel="canonical" href="https://continad.github.io/swarm-hive-site/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://continad.github.io/swarm-hive-site/">
+<meta property="og:title" content="$SWARM: One sentence in. A phone app out.">
+<meta property="og:description" content="Holders vote, five agents build the winner as a phone app, and you play it here. Eleven sample apps to play now.">
+<meta property="og:image" content="https://continad.github.io/swarm-hive-site/art/share-hive.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://continad.github.io/swarm-hive-site/art/share-hive.jpg">
+<link rel="icon" href="./art/mark.svg?v=2" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./art/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600;700&family=Funnel+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="./css/hive.css?v=1">
+<link rel="modulepreload" href="./js/hive/gl.js">
+</head>
+<body>
+<a class="skip" href="#say">Skip to the sentence box</a>
+
+<div class="world" id="world">
+  <!-- running apps sit behind the wax and show through the cells -->
+  <div class="live" id="live"></div>
+  <canvas class="comb" id="comb" aria-hidden="true"></canvas>
+
+  <header class="nav" id="nav" data-glass="bar">
+    <button class="brand" id="brand" type="button" aria-pressed="false" aria-label="Play the Swarm sound">
+      <img src="./art/mark.svg?v=2" alt="" width="34" height="34"><span>Swarm</span>
+    </button>
+    <a class="btn quiet nav-ca" href="#contract">$SWARM</a>
+    <nav class="links" aria-label="Sections">
+      <a href="#line">How it works</a>
+      <a href="#vote">Vote</a>
+      <a href="#fees">Fees</a>
+      <a href="#rules">Rules</a>
+      <a href="#contract" id="navCa">Launching on pump.fun</a>
+    </nav>
+    <button class="btn quiet mute" id="mute" type="button" aria-pressed="true">Sound on</button>
+    <button class="btn ink" id="signIn" type="button">Sign in</button>
+  </header>
+
+  <main>
+  <section class="hero" id="top" aria-labelledby="heroH">
+    <h1 id="heroH"><span>One sentence in. </span><span>A phone app out.</span></h1>
+    <p class="plain">$SWARM holders vote for a sentence, and five agents build the winner.</p>
+    <form class="ask" id="ask" novalidate data-glass="box" data-fade="1">
+      <label class="sr" for="say">Describe a game, a tool or a toy in one sentence</label>
+      <div class="ask-in">
+        <p class="ghost" id="ghost" aria-hidden="true"></p>
+        <textarea id="say" rows="1" maxlength="500" autocomplete="off" spellcheck="true"></textarea>
+      </div>
+      <div class="ask-act">
+        <button class="btn ink big" id="play" type="submit"><span id="playT">Play Half Right</span></button>
+        <button class="btn line big hold" id="queue" type="button" hidden><i aria-hidden="true"></i><span id="queueT">Queue it</span></button>
+      </div>
+    </form>
+    <p class="note"><span id="note" role="status" aria-live="polite"></span> <button class="lnk" id="walk" type="button" aria-pressed="false">Pause</button></p>
+    <div class="cells" id="cells">
+      <a class="cell" href="./play/half-right/" data-slug="half-right"><img src="./art/apps/half-right.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Half Right</span><span class="sr">, a sample game. A game where you cut food exactly in half with one swipe.</span></a>
+      <a class="cell" href="./play/spare-planet/" data-slug="spare-planet"><img src="./art/apps/spare-planet.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Spare Planet</span><span class="sr">, a sample toy. A tiny planet I can hold, raise land, make it rain, see the towns light up at night.</span></a>
+      <a class="cell" href="./play/bee-line/" data-slug="bee-line"><img src="./art/apps/bee-line.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Bee Line</span><span class="sr">, a sample game. A game where you’re a bee dodging spiders to collect nectar, gets harder every level.</span></a>
+      <a class="cell" href="./play/fruit-salad/" data-slug="fruit-salad"><img src="./art/apps/fruit-salad.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Fruit Salad</span><span class="sr">, a sample app for sound. A beat maker where every drum is a piece of fruit.</span></a>
+      <a class="cell" href="./play/sleeper-car/" data-slug="sleeper-car"><img src="./art/apps/sleeper-car.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Sleeper Car</span><span class="sr">, a sample app for sound. A night train I can fall asleep to, with rain and a whistle.</span></a>
+      <a class="cell" href="./play/lamp-duty/" data-slug="lamp-duty"><img src="./art/apps/lamp-duty.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Lamp Duty</span><span class="sr">, a sample game. You run a lighthouse and have to guide boats home in the dark.</span></a>
+      <a class="cell" href="./play/marble-choir/" data-slug="marble-choir"><img src="./art/apps/marble-choir.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Marble Choir</span><span class="sr">, a sample app for sound. Draw lines and marbles fall on them and sing.</span></a>
+      <a class="cell" href="./play/short-stack/" data-slug="short-stack"><img src="./art/apps/short-stack.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Short Stack</span><span class="sr">, a sample game. Stack pancakes as high as you can without them falling over.</span></a>
+      <a class="cell" href="./play/who-had-what/" data-slug="who-had-what"><img src="./art/apps/who-had-what.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Who Had What</span><span class="sr">, a sample tool. Split a restaurant bill with friends, with tip and tax, and track who ordered what.</span></a>
+      <a class="cell" href="./play/all-at-once/" data-slug="all-at-once"><img src="./art/apps/all-at-once.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">All At Once</span><span class="sr">, a sample tool. A timer that gets every dish on the table at the same time.</span></a>
+      <a class="cell" href="./play/pocket-meadow/" data-slug="pocket-meadow"><img src="./art/apps/pocket-meadow.webp" alt="" width="640" height="740" loading="lazy" decoding="async"><span class="cell-t">Pocket Meadow</span><span class="sr">, a sample toy. A chill toy where you tap to grow a little garden that keeps changing.</span></a>
+      <button class="cell yours" id="yours" type="button"><span class="cell-y" id="yoursT">Yours goes here</span></button>
+    </div>
+  </section>
+
+  <section class="making" id="line" aria-labelledby="lineH">
+    <h2 id="lineH">Watch Bee Line get made.</h2>
+    <div class="agents" id="agents" role="tablist" aria-label="The five agents" aria-orientation="vertical"></div>
+    <div class="hole" id="hole"></div>
+    <div class="tell" id="tell" role="tabpanel" data-glass="dark" style="--tint:70 38 14">
+      <p class="tell-t" id="tellT"></p>
+      <ul class="tell-l" id="tellL"></ul>
+    </div>
+    <button class="btn cream" id="linePause" type="button" aria-pressed="false">Pause</button>
+  </section>
+
+  <section class="vote" id="vote" aria-labelledby="voteH">
+    <div class="board">
+      <h2 id="voteH">Vote for the next one.</h2>
+      <p class="sub" id="voteSub"></p>
+      <div class="board-bar">
+        <div class="tabs" role="tablist" aria-label="Queue or shipped">
+          <button role="tab" id="tQueue" aria-selected="true" aria-controls="qList" type="button">Queue <span id="nQueue"></span></button>
+          <button role="tab" id="tShipped" aria-selected="false" aria-controls="qList" type="button">Shipped <span id="nShipped"></span></button>
+        </div>
+        <div class="sort" id="sortWrap" role="group" aria-label="Sort" hidden>
+          <button data-sort="top" aria-pressed="true" type="button">Top</button>
+          <button data-sort="new" aria-pressed="false" type="button">New</button>
+        </div>
+        <button class="lnk again" id="qAgain" type="button" hidden>Start over</button>
+        <p class="qlive" id="qLive" hidden></p>
+      </div>
+      <ol class="qlist" id="qList"></ol>
+      <p class="sr" id="qSay" role="status" aria-live="polite"></p>
+    </div>
+    <div class="lead" id="lead">
+      <button class="hexa lead-hex" id="leadHex" type="button" data-hex data-cap="0"><b id="leadN"></b></button>
+      <p class="lead-t"><b>First in line</b><span id="leadT"></span></p>
+      <p class="round" data-glass="box"><span class="round-l" id="clockL">Next round</span><b class="round-v" id="clockV">At launch</b></p>
+    </div>
+  </section>
+
+  <section class="fees" id="fees" aria-labelledby="feesH">
+    <div class="fees-h">
+      <div>
+        <h2 id="feesH">Follow one fee.</h2>
+        <p class="sub" id="feesSub">Trading $SWARM pays for the builds. Send a trade through and see where its fee ends up.</p>
+      </div>
+      <button class="btn cream big" id="trade" type="button">Send a trade</button>
+    </div>
+    <ol class="path" id="path">
+      <li class="hexa" data-hex data-honey="0"><b>A trade</b><span>Someone buys or sells $SWARM.</span></li>
+      <li class="hexa" data-hex data-honey="0"><b>A fee</b><span>The creator’s part of that trade.</span></li>
+      <li class="hexa" data-hex data-honey="0"><b>One wallet</b><span>Public, so anyone can check it.</span></li>
+      <li class="hexa" data-hex data-honey="0"><b>Five agents</b><span>The wallet pays for their time.</span></li>
+      <li class="hexa out" data-hex data-cap="1"><b>An app</b><span>Live at its own link.</span></li>
+    </ol>
+    <div class="books" id="books" data-glass="dark" style="--tint:92 40 18" hidden>
+      <dl class="tot">
+        <div><dt>In the wallet</dt><dd id="rBal"></dd></div>
+        <div><dt>Spent on builds</dt><dd id="rSpent"></dd></div>
+        <div><dt>Shipped</dt><dd id="rShipped"></dd></div>
+      </dl>
+      <ol class="ledger" id="rLedger" hidden></ol>
+      <p class="wal"><span id="rWallet"></span><span class="wal-a" id="rAct"><button class="btn cream sm" id="rCopy" type="button">Copy</button><a class="btn cream sm" id="rSol" target="_blank" rel="noopener">Solscan</a></span></p>
+    </div>
+    <p class="fees-n" id="feesN">From launch, the wallet address and the cost of every build show here, failed builds too.</p>
+  </section>
+
+  <section class="rules" id="rules" aria-labelledby="rulesH">
+    <div class="rules-h">
+      <h2 id="rulesH">Six rules. Press one.</h2>
+      <p class="sub">Every app is one file in a locked sandbox. No network, no accounts, no wallet code.</p>
+    </div>
+    <ul class="six" id="six"></ul>
+    <div class="ca" id="contract" data-glass="box">
+      <h2 id="caState">Launching on pump.fun</h2>
+      <code id="caV">The $SWARM address shows here at launch.</code>
+      <p class="ca-act"><button class="btn ink" id="caCopy" type="button" disabled>Copy address</button><a class="btn line" id="caSol" aria-disabled="true" role="link">View on Solscan</a></p>
+      <p class="small" id="caNote">Only trust the address shown here. Signing in signs a message, never a transaction.</p>
+    </div>
+    <div class="faq" id="faq">
+      <details><summary>What can it build?</summary><p>Games, tools and toys that fit in one file and work on a phone.</p></details>
+      <details><summary>Who pays for the builds?</summary><p>Creator fees do. A build costs a few dollars of model time, and each one is listed under Fees.</p></details>
+      <details><summary>What if a build is bad?</summary><p>The Critic sends it back with fixes. Under 6.5 after the last round, it does not ship and the log says why.</p></details>
+      <details><summary>Who made the samples?</summary><p>All eleven were made before launch. Bee Line, Who Had What and Pocket Meadow came out of the agents’ own prompts. The other eight were written to the same bar and passed the same Tester.</p></details>
+    </div>
+  </section>
+  </main>
+
+  <footer class="foot">
+    <p>$SWARM. One sentence in, a phone app out.</p>
+    <p class="foot-l" id="footLinks"></p>
+  </footer>
+</div>
+
+<!-- an opened app: the comb makes room for a phone, this holds the words beside it -->
+<div class="stage" id="stage" role="dialog" aria-modal="true" aria-labelledby="stT" hidden>
+  <div class="st-panel" id="stPanel" data-glass="panel" data-fade="1">
+    <button class="btn quiet st-x" id="stX" type="button">Close</button>
+    <h2 id="stT"></h2>
+    <p id="stP"></p>
+    <div class="st-act">
+      <button class="btn ink big" id="stChange" type="button" hidden>Change it</button>
+      <button class="btn ink big" id="stNext" type="button">Next app</button>
+      <button class="btn line big" id="stShare" type="button"><span id="stShareT">Copy link</span></button>
+      <a class="btn line big" id="stFull">Full screen</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<audio id="snd" src="./audio/swarm.mp3" preload="none"></audio>
+<script src="./config.js"></script>
+<script type="module" src="./js/hive/main.js?v=1"></script>
+</body>
+</html>
